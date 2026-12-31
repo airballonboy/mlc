@@ -3,10 +3,13 @@
 enum class BinOp {
     // Arithmetic
     ADD, SUB, MUL, DIV, MOD,
+
+    BEGIN_BOOL_OP,
     // Comparison
     LT, LE, GT, GE, EQ, NE,
     // Logical AND/OR
     LAND, LOR,
+    END_BOOL_OP,
 };
 enum class Op {
     // stores variable1 into variable2

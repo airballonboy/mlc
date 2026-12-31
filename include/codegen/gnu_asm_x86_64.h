@@ -24,6 +24,7 @@ public:
     void mov_member(Variable src, Register dest);
     Memory get_member_ptr(Variable var);
     void deref(Register, int64_t deref_count);
+    void cast_float_size(Memory mem, size_t orig_size, size_t new_size);
     void cast_float_size(Register reg, size_t orig_size, size_t new_size);
     void cast_int_size(Register reg, size_t orig_size, size_t new_size);
 
@@ -54,35 +55,36 @@ private:
     AsmInstruction& get_compare_binop(BinOp bin_op, bool is_float);
 
 public:
-    AsmInstruction movabs = AsmInstruction("movabs");                   ;
-    AsmInstruction movzb  = AsmInstruction("movzb");                   ;
-    AsmInstruction lea    = AsmInstruction("lea" , {"q", "q", "q", "q"});
-    AsmInstruction cmp    = AsmInstruction("cmp");
-    AsmInstruction test   = AsmInstruction("test");
-    AsmInstruction mov    = AsmInstruction("mov");
-    AsmInstruction add    = AsmInstruction("add");
-    AsmInstruction sub    = AsmInstruction("sub");
-    AsmInstruction imul   = AsmInstruction("imul");
-    AsmInstruction idiv   = AsmInstruction("idiv");
-    AsmInstruction adds   = AsmInstruction("adds" , {"d", "s", "s", "s"});
-    AsmInstruction movs   = AsmInstruction("movs" , {"d", "s", "s", "s"});
-    AsmInstruction subs   = AsmInstruction("subs" , {"d", "s", "s", "s"});
-    AsmInstruction muls   = AsmInstruction("muls" , {"d", "s", "s", "s"});
-    AsmInstruction divs   = AsmInstruction("divs" , {"d", "s", "s", "s"});
-    AsmInstruction comis  = AsmInstruction("comis", {"d", "s", "s", "s"});
-    AsmInstruction sete   = AsmInstruction("sete" , {"", "", "", ""});
-    AsmInstruction setne  = AsmInstruction("setne", {"", "", "", ""});
-    AsmInstruction setl   = AsmInstruction("setl" , {"", "", "", ""});
-    AsmInstruction setle  = AsmInstruction("setle", {"", "", "", ""});
-    AsmInstruction setg   = AsmInstruction("setg" , {"", "", "", ""});
-    AsmInstruction setge  = AsmInstruction("setge", {"", "", "", ""});
-    AsmInstruction setb   = AsmInstruction("setb" , {"", "", "", ""});
-    AsmInstruction setbe  = AsmInstruction("setbe", {"", "", "", ""});
-    AsmInstruction seta   = AsmInstruction("seta" , {"", "", "", ""});
-    AsmInstruction setnb  = AsmInstruction("setnb", {"", "", "", ""});
-
-    AsmInstruction and_   = AsmInstruction("and");
-    AsmInstruction or_    = AsmInstruction("or");
+    AsmInstruction movabs   = AsmInstruction("movabs");                   ;
+    AsmInstruction movzb    = AsmInstruction("movzb");                   ;
+    AsmInstruction lea      = AsmInstruction("lea" , {"q", "q", "q", "q"});
+    AsmInstruction cmp      = AsmInstruction("cmp");
+    AsmInstruction test     = AsmInstruction("test");
+    AsmInstruction mov      = AsmInstruction("mov");
+    AsmInstruction add      = AsmInstruction("add");
+    AsmInstruction sub      = AsmInstruction("sub");
+    AsmInstruction imul     = AsmInstruction("imul");
+    AsmInstruction idiv     = AsmInstruction("idiv");
+    AsmInstruction adds     = AsmInstruction("adds" , {"d", "s", "s", "s"});
+    AsmInstruction movs     = AsmInstruction("movs" , {"d", "s", "s", "s"});
+    AsmInstruction subs     = AsmInstruction("subs" , {"d", "s", "s", "s"});
+    AsmInstruction muls     = AsmInstruction("muls" , {"d", "s", "s", "s"});
+    AsmInstruction divs     = AsmInstruction("divs" , {"d", "s", "s", "s"});
+    AsmInstruction comis    = AsmInstruction("comis", {"d", "s", "s", "s"});
+    AsmInstruction sete     = AsmInstruction("sete" , {"", "", "", ""});
+    AsmInstruction setne    = AsmInstruction("setne", {"", "", "", ""});
+    AsmInstruction setl     = AsmInstruction("setl" , {"", "", "", ""});
+    AsmInstruction setle    = AsmInstruction("setle", {"", "", "", ""});
+    AsmInstruction setg     = AsmInstruction("setg" , {"", "", "", ""});
+    AsmInstruction setge    = AsmInstruction("setge", {"", "", "", ""});
+    AsmInstruction setb     = AsmInstruction("setb" , {"", "", "", ""});
+    AsmInstruction setbe    = AsmInstruction("setbe", {"", "", "", ""});
+    AsmInstruction seta     = AsmInstruction("seta" , {"", "", "", ""});
+    AsmInstruction setnb    = AsmInstruction("setnb", {"", "", "", ""});
+    AsmInstruction cvtss2sd = AsmInstruction("cvtss2sd", {"", "", "", ""});
+    AsmInstruction cvtsd2ss = AsmInstruction("cvtsd2ss", {"", "", "", ""});
+    AsmInstruction and_     = AsmInstruction("and");
+    AsmInstruction or_      = AsmInstruction("or");
 };
 
 const Register Rip   = {"%rip"  , "%rip"  , "%rip"  , "%rip"};

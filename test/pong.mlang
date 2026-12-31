@@ -46,7 +46,7 @@ struct CTX {
             this.p1.y -= this.velocity;
         if (rl::is_key_down(KEY_S) && (this.p1.y + this.p1.h) < 675.0)
             this.p1.y += this.velocity;
-        if (rl::is_key_down(KEY_UP)   && this.p2.y > 0.0)
+        if (rl::is_key_down(KEY_UP) && this.p2.y > 0.0)
             this.p2.y -= this.velocity;
         if (rl::is_key_down(KEY_DOWN) && (this.p2.y + this.p2.h) < 675.0)
             this.p2.y += this.velocity;

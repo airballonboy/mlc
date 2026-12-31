@@ -20,8 +20,9 @@ public:
         x->loc_start = loc;
         return x;
     }
-    static std::shared_ptr<Store_Ast> make_node(Node _lhs, Node _rhs, Loc loc = {}) {
-        auto t = _lhs->type;
+    static std::shared_ptr<Store_Ast> make_node(Node _lhs, Node _rhs, Loc loc = {}, Type t = type_infos.at("void")) {
+        if (t.info.id == TypeIds.at("void"))
+            t = _lhs->type;
         auto x = std::make_shared<Store_Ast>(_lhs, _rhs);
         x->loc_start = loc;
         x->type = t;

@@ -45,7 +45,7 @@ Memory gnu_asm::emitLoad(Load_Ast* nd) {
             TODO("unknown type of literal");
         mem = mem_reg(reg, nd->var.type);
     } else if (nd->var.type.qualifiers & Qualifier::global) {
-        mov.append(mem_global(nd->var.name.c_str(), Rip), mem_reg(reg), nd->var.size);
+        mov.append(mem_global(nd->var.name.c_str(), Rip, nd->var.type), mem_reg(reg), nd->var.size);
         mem = mem_reg(reg, nd->var.type);
     } else if (nd->var.parent != nullptr) {
         mov_member(nd->var, reg);
@@ -57,17 +57,17 @@ Memory gnu_asm::emitLoad(Load_Ast* nd) {
     } else {
         if (nd->var.size <= 8) {
             if (nd->var.type.info.kind == Kind::Float) {
-                movs.append(mem_off(-nd->var.offset, Rbp), mem_reg(reg), nd->var.size);
+                movs.append(mem_off(-nd->var.offset, Rbp, nd->var.type), mem_reg(reg, nd->var.type), nd->var.size);
                 mem = mem_reg(reg, nd->var.type);
             } else {
-                mov.append(mem_off(-nd->var.offset, Rbp), mem_reg(reg), nd->var.size);
+                mov.append(mem_off(-nd->var.offset, Rbp, nd->var.type), mem_reg(reg, nd->var.type), nd->var.size);
                 mem = mem_reg(reg, nd->var.type);
             }
         } else if (nd->var.size <= 16) {
-            lea.append(mem_off(-nd->var.offset, Rbp), mem_reg(reg));
+            lea.append(mem_off(-nd->var.offset, Rbp, nd->var.type), mem_reg(reg, nd->var.type));
             mem = mem_reg(reg, make_ptr(nd->var.type));
         } else {
-            lea.append(mem_off(-nd->var.offset, Rbp), mem_reg(reg));
+            lea.append(mem_off(-nd->var.offset, Rbp, nd->var.type), mem_reg(reg, nd->var.type));
             mem = mem_reg(reg, make_ptr(nd->var.type));
         }
     }
@@ -309,7 +309,7 @@ Memory gnu_asm::getVarPtr(Variable var) {
     if (DEBUG_NODES) output.appendf("    // getVarPtr\n");
     Memory mem;
     if (var.parent == nullptr) {
-        mem = mem_off(-var.offset, Rbp);
+        mem = mem_off(-var.offset, Rbp, var.type);
     } else {
         mem = get_member_ptr(var);
     }
@@ -319,7 +319,7 @@ Memory gnu_asm::getVarPtr(Variable var) {
 Memory gnu_asm::emitStore(Store_Ast* nd) {
     auto lhs = nd->lhs->codegen_ptr(*this);
     auto rhs = nd->rhs->codegen(*this);
-    if (rhs.type.info.kind == Kind::Float) cast_float_size(rhs.asm_mem.reg, rhs.type.info.size, lhs.type.info.size);
+    if (rhs.type.info.kind == Kind::Float) cast_float_size(rhs, rhs.type.info.size, lhs.type.info.size);
     if (DEBUG_NODES) mlog::println(" {}:{}:{}: emitStore [type: {}]", nd->loc_start.inputPath, nd->loc_start.line, nd->loc_start.offset, lhs.type.info.name);
     if (DEBUG_NODES) output.appendf("    // emitStore\n");
     assert(lhs.asm_mem.type == AsmType::OffReg);
@@ -365,30 +365,42 @@ Memory gnu_asm::emitStore(Store_Ast* nd) {
 }
 Memory gnu_asm::emitBinOp(BinOp_Ast* nd) {
     if (DEBUG_NODES) mlog::println(" {}:{}:{}: emitBinOp", nd->loc_start.inputPath, nd->loc_start.line, nd->loc_start.offset);
-    if (DEBUG_NODES) output.appendf("    // emitBinOp\n");
+    if (DEBUG_NODES) output.appendf("    // emitBinOp {}\n", nd->type.info.size);
     auto lhs = nd->lhs->codegen(*this);
     auto rhs = nd->rhs->codegen(*this);
     auto is_float_op = lhs.type.info.kind == Kind::Float || rhs.type.info.kind == Kind::Float;
-    auto op_size = std::max(lhs.type.info.size, rhs.type.info.size);
+    auto op_size = nd->type.info.size;
     auto bin_op = get_binop(nd->binop, is_float_op);
-    bool is_bool = (nd->binop >= BinOp::LT && nd->binop <= BinOp::LOR) ? true : false;
+    bool is_bool = (nd->binop > BinOp::BEGIN_BOOL_OP && nd->binop < BinOp::END_BOOL_OP) ? true : false;
     if (op_size < 2 && !is_bool) op_size = 2;
-    auto out_reg = is_float_op && !is_bool ? mem_reg(get_available_float_reg(), lhs.type) : mem_reg(get_available_int_reg(), is_bool ? type_infos.at("bool") : lhs.type);
+    Memory out_reg;
+    if (is_bool)
+        out_reg = mem_reg(get_available_int_reg(), type_infos.at("bool"));
+    else if (is_float_op)
+        out_reg = mem_reg(get_available_float_reg(), nd->type);
+    else
+        out_reg = mem_reg(get_available_int_reg(), nd->type);
     auto& mov_inst = is_float_op ? movs : mov;
+
+    if (is_float_op) {
+        size_t cast_size = is_bool ? std::max(nd->lhs->type.info.size, nd->lhs->type.info.size) : nd->type.info.size;
+        cast_float_size(lhs, nd->lhs->type.info.size, cast_size);
+        cast_float_size(rhs, nd->rhs->type.info.size, cast_size);
+    }
     
     switch (nd->binop) {
         case BinOp::SUB:
         case BinOp::MUL: 
         case BinOp::ADD: 
             bin_op.append(rhs, lhs, op_size);
-            mov_inst.append(lhs, out_reg);
+            mov_inst.append(lhs, out_reg, op_size);
             break;
         case BinOp::DIV:
         case BinOp::MOD:
             if (is_float_op) {
                 if (nd->binop == BinOp::MOD) TODO("no operator mod for floats");
                 bin_op.append(rhs, lhs, op_size);
-                mov_inst.append(lhs, out_reg);
+                mov_inst.append(lhs, out_reg, op_size);
             } else {
                 mov.append(lhs, mem_reg(Rax));
                 output.append("    cqto\n");
@@ -404,12 +416,14 @@ Memory gnu_asm::emitBinOp(BinOp_Ast* nd) {
         case BinOp::LT:
         case BinOp::LE:
         case BinOp::GT:
-        case BinOp::GE: {
+        case BinOp::GE:
             bin_op.append(rhs, lhs, op_size);
             get_compare_binop(nd->binop, is_float_op).append(out_reg, 1);
-        }break;
+            if (op_size != 1)
+                movzb.append(out_reg, out_reg, op_size);
+            break;
         case BinOp::LAND:
-        case BinOp::LOR: {
+        case BinOp::LOR:
              test.append(lhs, lhs, op_size);
              setne.append(lhs, 1);
 
@@ -421,7 +435,9 @@ Memory gnu_asm::emitBinOp(BinOp_Ast* nd) {
                  movzb.append(lhs, out_reg, op_size);
              else
                  mov.append(lhs, out_reg, op_size);
-        }break;
+            break;
+        default:
+            mlog::println(stderr, "[Error] Unkown Binary Operation");
     }
     free_mem(lhs);
     free_mem(rhs);
@@ -1354,8 +1370,19 @@ void gnu_asm::cast_int_size(Register reg, size_t orig_size, size_t new_size) {
     else if (orig_size < new_size)
         output.appendf("    cvtss2sd {}, {}\n", reg._64, reg._64);
 }
+void gnu_asm::cast_float_size(Memory mem, size_t orig_size, size_t new_size) {
+    if (orig_size == new_size) return;
+    if (new_size != 8 && new_size != 4)
+        mlog::println(stderr, "[Error] Wrong float size of {} bytes", new_size);
+    if (orig_size > new_size) 
+        cvtsd2ss.append(mem, mem);
+    else if (orig_size < new_size) 
+        cvtss2sd.append(mem, mem);
+}
 void gnu_asm::cast_float_size(Register reg, size_t orig_size, size_t new_size) {
     if (orig_size == new_size) return;
+    if (new_size != 8 && new_size != 4)
+        mlog::println(stderr, "[Error] Wrong float size of {} bytes", new_size);
     if (orig_size > new_size)
         output.appendf("    cvtsd2ss {}, {}\n", reg._64, reg._64);
     else if (orig_size < new_size)
